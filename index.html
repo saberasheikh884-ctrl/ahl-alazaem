@@ -5,28 +5,32 @@
 <title>Study Squad</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#17191d;--muted:#737985;--line:#e7e9ee;--soft:#f0f1f4;--green:#16865b;--red:#c43d3d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
-.wrap{max-width:1050px;margin:auto;padding:22px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
-h1{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px}.pill{background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:30px;font-size:12px;color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:25px;font-weight:800;margin-top:7px}
-.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}h2{font-size:17px;margin:0 0 14px}.members{display:grid;gap:9px}
-.member{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:12px;gap:8px}
-.member-name{font-weight:700}.small{font-size:12px;color:var(--muted);margin-top:4px}.score{font-weight:800;font-size:14px}
-button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 14px;background:var(--ink);color:white;cursor:pointer}
-button.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
-select,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:white;color:var(--ink);outline:none}
-.field{margin-bottom:14px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
-.sessions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.session{display:flex;align-items:center;gap:9px;padding:13px;border:1px solid var(--line);border-radius:11px;font-size:13px}
-.session input{width:18px;height:18px;accent-color:#17191d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:12px}.rank{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--soft);font-size:12px;font-weight:800;margin-left:8px}
-.status{font-size:12px;padding:8px 11px;border-radius:9px;background:#fff;border:1px solid var(--line);margin-bottom:14px}
-.status.ok{color:var(--green)}.status.err{color:var(--red)}footer{margin-top:18px;text-align:center;color:var(--muted);font-size:11px}
-@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.stat-value{font-size:22px}}
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#718096;--line:#e5edf0;--soft:#edf5f2;--green:#07845f;--green2:#0aa879;--red:#c74646;--navy:#102d3b;--gold:#f2c46d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 8% 0%,#e2f2eb 0,transparent 34%),var(--bg);font-family:'Cairo',Tahoma,Arial,sans-serif;color:var(--ink);min-height:100vh}
+.wrap{max-width:1120px;margin:auto;padding:30px 20px 52px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:50px;height:50px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,var(--green2),#06664c);color:white;font-size:25px;box-shadow:0 9px 22px #07845f30}
+h1{font-size:25px;font-weight:900;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px;margin-top:2px}.pill{background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:13px;font-size:12px;color:#526778;box-shadow:0 3px 12px #18334408}
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#102d3b 0%,#174b4a 58%,#087b5c 100%);color:#fff;border-radius:25px;padding:25px 28px;margin-bottom:17px;box-shadow:0 14px 35px #123c3420}
+.hero:after{content:'✦';position:absolute;left:7%;top:-35px;font-size:170px;color:#ffffff0c;transform:rotate(15deg)}.hero-title{font-size:20px;font-weight:800;margin-bottom:4px}.hero-desc{font-size:13px;color:#c9ddd8}.hero-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;background:#ffffff18;border:1px solid #ffffff24;border-radius:30px;font-size:11px;margin-top:16px}
+.status{font-size:12px;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);margin:0 0 16px;color:#526778}.status.ok{color:var(--green);background:#effaf5;border-color:#d5eee3}.status.err{color:var(--red);background:#fff5f5;border-color:#f4dddd}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:18px;box-shadow:0 5px 20px #1a3a4a08}
+.card{position:relative;overflow:hidden;min-height:112px}.card:before{content:'';position:absolute;right:0;top:0;bottom:0;width:4px;background:var(--green2);border-radius:0 4px 4px 0}.card:nth-child(2):before{background:#4c8bd8}.card:nth-child(3):before{background:#d59b3b}.card:nth-child(4):before{background:#8a72c8}
+.stat-label{font-size:12px;color:var(--muted);font-weight:600}.stat-value{font-size:27px;font-weight:900;margin-top:7px;color:var(--navy);line-height:1.3}
+.layout{display:grid;grid-template-columns:1.08fr .92fr;gap:16px;align-items:start}h2{font-size:16px;font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:8px}.members{display:grid;gap:9px}
+.member{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border:1px solid var(--line);border-radius:15px;gap:8px;background:#fff;transition:transform .18s,border-color .18s,box-shadow .18s}.member:hover{transform:translateY(-2px);border-color:#b9dfd0;box-shadow:0 7px 17px #1833440b}
+.member-name{font-weight:800;font-size:14px}.small{font-size:11px;color:var(--muted);margin-top:4px}.score{font-weight:900;font-size:14px;color:var(--green);background:#edf8f3;padding:8px 11px;border-radius:11px;white-space:nowrap}
+.rank{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#edf2f5;color:#526778;font-size:12px;font-weight:900;margin-left:8px}.member:nth-child(1) .rank{background:#fff3d8;color:#a87514}.member:nth-child(2) .rank{background:#edf1f5;color:#687887}.member:nth-child(3) .rank{background:#f8eee6;color:#a66c42}
+button,select,input{font:inherit}button{border:0;border-radius:12px;padding:12px 17px;background:linear-gradient(135deg,var(--green2),var(--green));color:white;cursor:pointer;font-weight:800;box-shadow:0 5px 12px #07845f24;transition:.18s}button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:active{transform:scale(.98)}button.secondary{background:#f3f6f7;color:#405667;border:1px solid var(--line);box-shadow:none}
+select,input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#fbfcfc;color:var(--ink);outline:none;transition:border-color .18s,box-shadow .18s}select:focus,input:focus{border-color:#66b99b;box-shadow:0 0 0 3px #0aa87917;background:white}
+.field{margin-bottom:16px}.field>label{display:block;font-size:12px;font-weight:800;margin-bottom:8px;color:#455b6a}.sessions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.session{display:flex;align-items:center;gap:9px;padding:13px;border:1px solid var(--line);border-radius:13px;font-size:12px;font-weight:700;background:#fbfcfc;cursor:pointer;transition:.15s}.session:has(input:checked){border-color:#85cbb0;background:#eff9f4;color:#087451}.session input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--green)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.actions button{flex:1}
+.note{font-size:11px;color:var(--muted);line-height:1.9;margin-top:13px;background:#f7f9fa;border-radius:11px;padding:10px 12px}footer{margin-top:22px;text-align:center;color:#8a9aa4;font-size:11px}
+@media(max-width:760px){.wrap{padding:20px 13px 36px}.stats{grid-template-columns:1fr 1fr;gap:9px}.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.hero{padding:21px}.stat-value{font-size:23px}.card,.panel{padding:15px}.member{padding:11px}.actions button{flex:1 1 100%}}
+@media(max-width:370px){.sessions{grid-template-columns:1fr}.stat-value{font-size:21px}}
 </style></head>
 <body><div class="wrap">
-<header><div><h1>Study Squad 📚</h1><div class="sub">فريق واحد — تقدم مشترك ومنافسة يومية</div></div><div class="pill" id="today"></div></header>
+<header><div class="brand"><div class="logo">S</div><div><h1>Study Squad</h1><div class="sub">مع بعض ننجز أكتر — كل ساعة بتفرق</div></div></div><div class="pill" id="today"></div></header>
+<section class="hero"><div class="hero-title">كل يوم فرصة جديدة للتقدم 🚀</div><div class="hero-desc">تابع إنجازك، شجّع فريقك، وخليك ثابت على هدفك.</div><div class="hero-tag">● تحدّي الفريق اليومي <span>·</span> ٤ جلسات أساسية</div></section>
 <div class="status" id="status">جاري الاتصال بقاعدة البيانات...</div>
 <section class="stats">
 <div class="card"><div class="stat-label">ساعات المجموعة اليوم</div><div class="stat-value" id="totalHours">0</div></div>
@@ -36,7 +40,7 @@ select,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 <div class="layout">
 <section class="panel"><h2>🏆 ترتيب الفريق اليوم</h2><div class="members" id="leaderboard"></div>
 <div class="note" id="fineNote">الترتيب حسب الجلسات المكتملة ثم الساعات الإضافية. لا تُفرض غرامة أثناء اليوم؛ تُحسب بعد نهايته فقط.</div></section>
-<section class="panel"><h2>✍️ تسجيل المذاكرة</h2>
+<section class="panel"><h2>✍️ سجّل إنجازك اليوم</h2>
 <div class="field"><label for="person">اختار اسمك</label><select id="person"></select></div>
 <div class="field"><label>الجلسات الأساسية (كل جلسة ساعة)</label><div class="sessions">
 <label class="session"><input type="checkbox" data-session="0"> الجلسة الأولى</label>
