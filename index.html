@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Squad</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17191d;--muted:#737985;--line:#e7e9ee;--soft:#f0f1f4;--green:#16865b;--red:#c43d3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+.wrap{max-width:1050px;margin:auto;padding:22px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+h1{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px}.pill{background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:30px;font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:25px;font-weight:800;margin-top:7px}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}h2{font-size:17px;margin:0 0 14px}.members{display:grid;gap:9px}
+.member{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:12px;gap:8px}
+.member-name{font-weight:700}.small{font-size:12px;color:var(--muted);margin-top:4px}.score{font-weight:800;font-size:14px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 14px;background:var(--ink);color:white;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+select,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:white;color:var(--ink);outline:none}
+.field{margin-bottom:14px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.sessions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.session{display:flex;align-items:center;gap:9px;padding:13px;border:1px solid var(--line);border-radius:11px;font-size:13px}
+.session input{width:18px;height:18px;accent-color:#17191d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:12px}.rank{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--soft);font-size:12px;font-weight:800;margin-left:8px}
+.status{font-size:12px;padding:8px 11px;border-radius:9px;background:#fff;border:1px solid var(--line);margin-bottom:14px}
+.status.ok{color:var(--green)}.status.err{color:var(--red)}footer{margin-top:18px;text-align:center;color:var(--muted);font-size:11px}
+@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.stat-value{font-size:22px}}
+</style></head>
+<body><div class="wrap">
+<header><div><h1>Study Squad 📚</h1><div class="sub">فريق واحد — تقدم مشترك ومنافسة يومية</div></div><div class="pill" id="today"></div></header>
+<div class="status" id="status">جاري الاتصال بقاعدة البيانات...</div>
+<section class="stats">
+<div class="card"><div class="stat-label">ساعات المجموعة اليوم</div><div class="stat-value" id="totalHours">0</div></div>
+<div class="card"><div class="stat-label">الجلسات المكتملة</div><div class="stat-value" id="totalSessions">0 / 32</div></div>
+<div class="card"><div class="stat-label">الغرامة المتوقعة اليوم</div><div class="stat-value" id="totalFine">0 ج</div></div>
+<div class="card"><div class="stat-label">أعلى ساعات إضافية</div><div class="stat-value" id="topExtra">0</div></div></section>
+<div class="layout">
+<section class="panel"><h2>🏆 ترتيب الفريق اليوم</h2><div class="members" id="leaderboard"></div>
+<div class="note">الترتيب حسب الجلسات المكتملة ثم الساعات الإضافية. الغرامة 10 جنيه لكل جلسة فائتة، وتُحسب نهائيًا بعد نهاية اليوم.</div></section>
+<section class="panel"><h2>✍️ تسجيل المذاكرة</h2>
+<div class="field"><label for="person">اختار اسمك</label><select id="person"></select></div>
+<div class="field"><label>الجلسات الأساسية (كل جلسة ساعة)</label><div class="sessions">
+<label class="session"><input type="checkbox" data-session="0"> الجلسة الأولى</label>
+<label class="session"><input type="checkbox" data-session="1"> الجلسة الثانية</label>
+<label class="session"><input type="checkbox" data-session="2"> الجلسة الثالثة</label>
+<label class="session"><input type="checkbox" data-session="3"> الجلسة الرابعة</label></div></div>
+<div class="field"><label for="extra">الساعات الإضافية اليوم</label><input id="extra" type="number" min="0" max="24" step=".5" value="0"></div>
+<div class="actions"><button id="save">حفظ التقدم</button><button class="secondary" id="refresh">تحديث البيانات</button></div>
+<div class="note" id="feedback">كل تعديل محفوظ يظهر عند باقي أعضاء الفريق تلقائيًا.</div></section></div>
+<footer>Study Squad · بيانات مشتركة عبر Supabase</footer></div>
+<script>
+const SUPABASE_URL='https://yybixdryosexmppojgah.supabase.co';
+const SUPABASE_KEY='sb_publishable_a7YPI_JoI7hgll_Y3rKvjg_nAASJjC3';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const members=[{id:1,name:'صابر'},{id:2,name:'صلاح'},{id:3,name:'أنس'},{id:4,name:'أكرم'},{id:5,name:'أحمد'},{id:6,name:'جبريل'},{id:7,name:'سامي'},{id:8,name:'سيف'}];
+const cairoDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const date=cairoDate();document.getElementById('today').textContent=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+const person=document.getElementById('person'),checks=[...document.querySelectorAll('[data-session]')],extra=document.getElementById('extra');
+members.forEach(m=>{let o=document.createElement('option');o.value=m.id;o.textContent=m.name;person.appendChild(o)});
+let logs=[];
+function message(t,kind=''){let e=document.getElementById('status');e.textContent=t;e.className='status '+kind}
+function current(){return logs.find(x=>x.member_id===Number(person.value))}
+function loadPerson(){let p=current();checks.forEach((c,i)=>c.checked=!!(p&&p['session_'+(i+1)]));extra.value=p?.extra_hours||0}
+function render(){
+const rows=members.map(m=>{let l=logs.find(x=>x.member_id===m.id)||{};let s=[1,2,3,4].filter(i=>l['session_'+i]).length;return {...m,s,e:Number(l.extra_hours)||0}});
+let totalS=rows.reduce((a,r)=>a+r.s,0),totalH=rows.reduce((a,r)=>a+r.s+r.e,0);
+document.getElementById('totalHours').textContent=totalH.toLocaleString('ar-EG');
+document.getElementById('totalSessions').textContent=totalS.toLocaleString('ar-EG')+' / 32';
+document.getElementById('totalFine').textContent=rows.reduce((a,r)=>a+(4-r.s)*10,0).toLocaleString('ar-EG')+' ج';
+document.getElementById('topExtra').textContent=Math.max(0,...rows.map(r=>r.e)).toLocaleString('ar-EG');
+rows.sort((a,b)=>(b.s-a.s)||(b.e-a.e));
+document.getElementById('leaderboard').innerHTML=rows.map((r,i)=>`<div class="member"><div><div class="member-name"><span class="rank">${i+1}</span>${r.name}</div><div class="small">${r.s}/4 جلسات · ${r.e} ساعة إضافية</div></div><div class="score">${(r.s+r.e).toLocaleString('ar-EG')} س</div></div>`).join('');
+}
+async function refresh(){let {data,error}=await db.from('study_logs').select('*').eq('study_date',date);if(error){message('مشكلة في الاتصال: '+error.message,'err');return}logs=data||[];render();loadPerson();message('متصل — البيانات مشتركة بين أعضاء الفريق','ok')}
+person.addEventListener('change',loadPerson);
+document.getElementById('save').addEventListener('click',async()=>{
+let payload={member_id:Number(person.value),study_date:date,session_1:checks[0].checked,session_2:checks[1].checked,session_3:checks[2].checked,session_4:checks[3].checked,extra_hours:Math.max(0,Math.min(24,Number(extra.value)||0)),updated_at:new Date().toISOString()};
+let {error}=await db.from('study_logs').upsert(payload,{onConflict:'member_id,study_date'}).select();
+if(error){document.getElementById('feedback').textContent='لم يتم الحفظ: '+error.message;return}
+document.getElementById('feedback').textContent='تم الحفظ بنجاح، وسيظهر التحديث للجميع.';await refresh();
+});
+document.getElementById('refresh').addEventListener('click',refresh);
+db.channel('study-squad-live').on('postgres_changes',{event:'*',schema:'public',table:'study_logs'},()=>refresh()).subscribe();
+refresh();
+</script></body></html>
