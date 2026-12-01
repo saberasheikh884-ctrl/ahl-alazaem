@@ -31,11 +31,11 @@ select,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 <section class="stats">
 <div class="card"><div class="stat-label">ساعات المجموعة اليوم</div><div class="stat-value" id="totalHours">0</div></div>
 <div class="card"><div class="stat-label">الجلسات المكتملة</div><div class="stat-value" id="totalSessions">0 / 32</div></div>
-<div class="card"><div class="stat-label">الغرامة المتوقعة اليوم</div><div class="stat-value" id="totalFine">0 ج</div></div>
+<div class="card"><div class="stat-label" id="fineLabel">الغرامة المستحقة اليوم</div><div class="stat-value" id="totalFine">0 ج</div></div>
 <div class="card"><div class="stat-label">أعلى ساعات إضافية</div><div class="stat-value" id="topExtra">0</div></div></section>
 <div class="layout">
 <section class="panel"><h2>🏆 ترتيب الفريق اليوم</h2><div class="members" id="leaderboard"></div>
-<div class="note">الترتيب حسب الجلسات المكتملة ثم الساعات الإضافية. الغرامة 10 جنيه لكل جلسة فائتة، وتُحسب نهائيًا بعد نهاية اليوم.</div></section>
+<div class="note" id="fineNote">الترتيب حسب الجلسات المكتملة ثم الساعات الإضافية. لا تُفرض غرامة أثناء اليوم؛ تُحسب بعد نهايته فقط.</div></section>
 <section class="panel"><h2>✍️ تسجيل المذاكرة</h2>
 <div class="field"><label for="person">اختار اسمك</label><select id="person"></select></div>
 <div class="field"><label>الجلسات الأساسية (كل جلسة ساعة)</label><div class="sessions">
@@ -53,7 +53,9 @@ const SUPABASE_KEY='sb_publishable_a7YPI_JoI7hgll_Y3rKvjg_nAASJjC3';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const members=[{id:1,name:'صابر'},{id:2,name:'صلاح'},{id:3,name:'أنس'},{id:4,name:'أكرم'},{id:5,name:'أحمد'},{id:6,name:'جبريل'},{id:7,name:'سامي'},{id:8,name:'سيف'}];
 const cairoDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const date=cairoDate();document.getElementById('today').textContent=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+const date=cairoDate();
+const dayHasEnded=()=>cairoDate()!==date;
+document.getElementById('today').textContent=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 const person=document.getElementById('person'),checks=[...document.querySelectorAll('[data-session]')],extra=document.getElementById('extra');
 members.forEach(m=>{let o=document.createElement('option');o.value=m.id;o.textContent=m.name;person.appendChild(o)});
 let logs=[];
@@ -63,12 +65,16 @@ function loadPerson(){let p=current();checks.forEach((c,i)=>c.checked=!!(p&&p['s
 function render(){
 const rows=members.map(m=>{let l=logs.find(x=>x.member_id===m.id)||{};let s=[1,2,3,4].filter(i=>l['session_'+i]).length;return {...m,s,e:Number(l.extra_hours)||0}});
 let totalS=rows.reduce((a,r)=>a+r.s,0),totalH=rows.reduce((a,r)=>a+r.s+r.e,0);
+const finished=dayHasEnded();
+const totalFine=finished?rows.reduce((a,r)=>a+(4-r.s)*10,0):0;
 document.getElementById('totalHours').textContent=totalH.toLocaleString('ar-EG');
 document.getElementById('totalSessions').textContent=totalS.toLocaleString('ar-EG')+' / 32';
-document.getElementById('totalFine').textContent=rows.reduce((a,r)=>a+(4-r.s)*10,0).toLocaleString('ar-EG')+' ج';
+document.getElementById('totalFine').textContent=totalFine.toLocaleString('ar-EG')+' ج';
+document.getElementById('fineLabel').textContent=finished?'الغرامة النهائية لليوم':'الغرامة حتى الآن';
+document.getElementById('fineNote').textContent=finished?'انتهى اليوم: 10 جنيه عن كل جلسة فائتة، وتظهر غرامة كل عضو بجوار اسمه.':'لا توجد غرامة أثناء اليوم. تُحسب بعد نهايته فقط: 10 جنيه عن كل جلسة فائتة.';
 document.getElementById('topExtra').textContent=Math.max(0,...rows.map(r=>r.e)).toLocaleString('ar-EG');
 rows.sort((a,b)=>(b.s-a.s)||(b.e-a.e));
-document.getElementById('leaderboard').innerHTML=rows.map((r,i)=>`<div class="member"><div><div class="member-name"><span class="rank">${i+1}</span>${r.name}</div><div class="small">${r.s}/4 جلسات · ${r.e} ساعة إضافية</div></div><div class="score">${(r.s+r.e).toLocaleString('ar-EG')} س</div></div>`).join('');
+document.getElementById('leaderboard').innerHTML=rows.map((r,i)=>{const fine=finished?(4-r.s)*10:0;return `<div class="member"><div><div class="member-name"><span class="rank">${i+1}</span>${r.name}</div><div class="small">${r.s}/4 جلسات · ${r.e} ساعة إضافية · الغرامة: ${fine.toLocaleString('ar-EG')} ج</div></div><div class="score">${(r.s+r.e).toLocaleString('ar-EG')} س</div></div>`}).join('');
 }
 async function refresh(){let {data,error}=await db.from('study_logs').select('*').eq('study_date',date);if(error){message('مشكلة في الاتصال: '+error.message,'err');return}logs=data||[];render();loadPerson();message('متصل — البيانات مشتركة بين أعضاء الفريق','ok')}
 person.addEventListener('change',loadPerson);
@@ -79,6 +85,7 @@ if(error){document.getElementById('feedback').textContent='لم يتم الحف�
 document.getElementById('feedback').textContent='تم الحفظ بنجاح، وسيظهر التحديث للجميع.';await refresh();
 });
 document.getElementById('refresh').addEventListener('click',refresh);
+setInterval(()=>{if(dayHasEnded())render()},60000);
 db.channel('study-squad-live').on('postgres_changes',{event:'*',schema:'public',table:'study_logs'},()=>refresh()).subscribe();
 refresh();
 </script></body></html>
