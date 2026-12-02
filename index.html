@@ -50,6 +50,7 @@ select,input{width:100%;border:1px solid var(--line);border-radius:12px;padding:
 <div class="field"><label for="extra">الساعات الإضافية اليوم</label><input id="extra" type="number" min="0" max="24" step=".5" value="0"></div>
 <div class="actions"><button id="save">حفظ التقدم</button><button class="secondary" id="refresh">تحديث البيانات</button></div>
 <div class="note" id="feedback">كل تعديل محفوظ يظهر عند باقي أعضاء الفريق تلقائيًا.</div></section></div>
+<section class="panel" style="margin-top:16px"><h2>📅 سجل الأيام السابقة</h2><div class="field"><label for="historyDate">اختار اليوم اللي عايز تراجعه</label><input id="historyDate" type="date" max=""></div><div class="actions"><button id="showHistory">عرض اليوم</button><button class="secondary" id="showToday">الرجوع لليوم الحالي</button></div><div class="note" id="historyNote">اختار أي تاريخ سابق لعرض إنجازات الفريق والغرامات المسجلة في هذا اليوم. السجلات القديمة لا تتغير.</div></section>
 <footer>Study Squad · بيانات مشتركة عبر Supabase</footer></div>
 <script>
 const SUPABASE_URL='https://yybixdryosexmppojgah.supabase.co';
@@ -57,8 +58,9 @@ const SUPABASE_KEY='sb_publishable_a7YPI_JoI7hgll_Y3rKvjg_nAASJjC3';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const members=[{id:1,name:'صابر'},{id:2,name:'صلاح'},{id:3,name:'أنس'},{id:4,name:'أكرم'},{id:5,name:'أحمد'},{id:6,name:'جبريل'},{id:7,name:'سامي'},{id:8,name:'سيف'}];
 const cairoDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const date=cairoDate();
-const dayHasEnded=()=>cairoDate()!==date;
+const todayDate=cairoDate();
+let date=todayDate;
+const dayHasEnded=()=>date!==todayDate;
 document.getElementById('today').textContent=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 const person=document.getElementById('person'),checks=[...document.querySelectorAll('[data-session]')],extra=document.getElementById('extra');
 members.forEach(m=>{let o=document.createElement('option');o.value=m.id;o.textContent=m.name;person.appendChild(o)});
@@ -80,7 +82,8 @@ document.getElementById('topExtra').textContent=Math.max(0,...rows.map(r=>r.e)).
 rows.sort((a,b)=>(b.s-a.s)||(b.e-a.e));
 document.getElementById('leaderboard').innerHTML=rows.map((r,i)=>{const fine=finished?(4-r.s)*10:0;return `<div class="member"><div><div class="member-name"><span class="rank">${i+1}</span>${r.name}</div><div class="small">${r.s}/4 جلسات · ${r.e} ساعة إضافية · الغرامة: ${fine.toLocaleString('ar-EG')} ج</div></div><div class="score">${(r.s+r.e).toLocaleString('ar-EG')} س</div></div>`}).join('');
 }
-async function refresh(){let {data,error}=await db.from('study_logs').select('*').eq('study_date',date);if(error){message('مشكلة في الاتصال: '+error.message,'err');return}logs=data||[];render();loadPerson();message('متصل — البيانات مشتركة بين أعضاء الفريق','ok')}
+function syncHistoryControls(){const past=date!==todayDate;document.getElementById('historyDate').value=date;document.getElementById('historyDate').max=todayDate;document.getElementById('save').disabled=past;checks.forEach(c=>c.disabled=past);extra.disabled=past;document.getElementById('save').style.opacity=past?'.45':'1';document.getElementById('historyNote').textContent=past?'أنت بتراجع يومًا سابقًا — التسجيل مقفول للحفاظ على السجل كما هو.':'أنت بتعرض اليوم الحالي، وتقدر تسجل تقدمك بشكل طبيعي.';document.querySelector('.layout .panel h2').textContent=past?'🏆 ترتيب الفريق في '+date:'🏆 ترتيب الفريق اليوم';document.querySelectorAll('.stats .stat-label')[0].textContent=past?'ساعات المجموعة في هذا اليوم':'ساعات المجموعة اليوم';document.querySelectorAll('.stats .stat-label')[1].textContent=past?'الجلسات المكتملة في هذا اليوم':'الجلسات المكتملة';}
+async function refresh(){let {data,error}=await db.from('study_logs').select('*').eq('study_date',date);if(error){message('مشكلة في الاتصال: '+error.message,'err');return}logs=data||[];render();loadPerson();syncHistoryControls();message('متصل — البيانات المشتركة محفوظة لكل يوم','ok')}
 person.addEventListener('change',loadPerson);
 document.getElementById('save').addEventListener('click',async()=>{
 let payload={member_id:Number(person.value),study_date:date,session_1:checks[0].checked,session_2:checks[1].checked,session_3:checks[2].checked,session_4:checks[3].checked,extra_hours:Math.max(0,Math.min(24,Number(extra.value)||0)),updated_at:new Date().toISOString()};
@@ -89,6 +92,8 @@ if(error){document.getElementById('feedback').textContent='لم يتم الحف�
 document.getElementById('feedback').textContent='تم الحفظ بنجاح، وسيظهر التحديث للجميع.';await refresh();
 });
 document.getElementById('refresh').addEventListener('click',refresh);
+document.getElementById('showHistory').addEventListener('click',async()=>{const chosen=document.getElementById('historyDate').value;if(!chosen){document.getElementById('historyNote').textContent='اختار تاريخ الأول.';return}if(chosen>todayDate){document.getElementById('historyNote').textContent='مينفعش تعرض تاريخ في المستقبل.';return}date=chosen;await refresh()});
+document.getElementById('showToday').addEventListener('click',async()=>{date=todayDate;await refresh()});
 setInterval(()=>{if(dayHasEnded())render()},60000);
 db.channel('study-squad-live').on('postgres_changes',{event:'*',schema:'public',table:'study_logs'},()=>refresh()).subscribe();
 refresh();
