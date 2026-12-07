@@ -56,7 +56,7 @@ select,input{width:100%;border:1px solid var(--line);border-radius:12px;padding:
 const SUPABASE_URL='https://yybixdryosexmppojgah.supabase.co';
 const SUPABASE_KEY='sb_publishable_a7YPI_JoI7hgll_Y3rKvjg_nAASJjC3';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const members=[{id:1,name:'صابر'},{id:2,name:'صلاح'},{id:3,name:'أنس'},{id:4,name:'أكرم'},{id:5,name:'أحمد'},{id:6,name:'جبريل'},{id:7,name:'سامي'},{id:8,name:'سيف'}];
+const members=[{id:1,name:'صابر'},{id:2,name:'صلاح'},{id:3,name:'أنس'},{id:4,name:'أكرم'}];
 const cairoDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const todayDate=cairoDate();
 let date=todayDate;
@@ -74,7 +74,7 @@ let totalS=rows.reduce((a,r)=>a+r.s,0),totalH=rows.reduce((a,r)=>a+r.s+r.e,0);
 const finished=dayHasEnded();
 const totalFine=finished?rows.reduce((a,r)=>a+(4-r.s)*10,0):0;
 document.getElementById('totalHours').textContent=totalH.toLocaleString('ar-EG');
-document.getElementById('totalSessions').textContent=totalS.toLocaleString('ar-EG')+' / 32';
+document.getElementById('totalSessions').textContent=totalS.toLocaleString('ar-EG')+' / 16';
 document.getElementById('totalFine').textContent=totalFine.toLocaleString('ar-EG')+' ج';
 document.getElementById('fineLabel').textContent=finished?'الغرامة النهائية لليوم':'الغرامة حتى الآن';
 document.getElementById('fineNote').textContent=finished?'انتهى اليوم: 10 جنيه عن كل جلسة فائتة، وتظهر غرامة كل عضو بجوار اسمه.':'لا توجد غرامة أثناء اليوم. تُحسب بعد نهايته فقط: 10 جنيه عن كل جلسة فائتة.';
